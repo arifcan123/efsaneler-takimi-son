@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Efsaneler Takımı</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;color:white;text-align:center;background:radial-gradient(circle at top,#26315c 0%,#070812 45%,#000 100%);min-height:100vh}
+.screen{display:none;min-height:100vh;padding:24px}
+.active{display:flex;flex-direction:column;justify-content:center}
+button{padding:14px 18px;margin:10px;border:none;border-radius:16px;font-size:15px;font-weight:800;background:#ffcc00;color:#111;cursor:pointer}
+button:disabled{opacity:.65;cursor:not-allowed}
+.dark-btn{background:#1f2538;color:white;border:1px solid rgba(255,255,255,.2)}
+.help-btn{background:#7ee7ff;color:#06131a}
+.cinematic,.mission,.result-card{max-width:680px;margin:0 auto;padding:28px;border-radius:28px;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border:1px solid rgba(255,204,0,.25);box-shadow:0 0 45px rgba(255,204,0,.12);animation:popIn .45s ease}
+.warning,.power{color:#ffcc00;font-weight:900}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;max-width:760px;margin:20px auto}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border:1px solid rgba(255,204,0,.25);border-radius:24px;padding:18px 12px}
+.face{width:96px;height:96px;margin:0 auto 10px;border-radius:50%;overflow:hidden;box-shadow:0 0 25px rgba(255,204,0,.35)}
+.face img,.helper-face img,.result-img{width:100%;height:100%;object-fit:cover}
+.card b{display:block;font-size:20px;margin-bottom:5px}.card small{color:#ddd}
+.topbar{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:14px 18px;background:rgba(0,0,0,.7);backdrop-filter:blur(8px);font-weight:900;z-index:20}
+.options button{display:block;width:100%;max-width:540px;margin:12px auto;transition:.25s}
+.correct-btn{background:#17c964!important;color:#06130b!important;transform:scale(1.03)}
+.wrong-btn{background:#ff4d4d!important;color:white!important;transform:scale(.98)}
+.stats,.gift-panel{margin-top:18px;padding:14px;border-radius:18px;background:rgba(0,0,0,.35);font-size:14px}
+.badge{font-size:70px}.result-img{width:110px;height:110px;border-radius:50%;box-shadow:0 0 25px rgba(255,204,0,.35)}
+.helper-overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.helper-box{max-width:440px;width:100%;padding:26px;border-radius:28px;background:linear-gradient(180deg,#1b2440,#070812);border:1px solid rgba(255,204,0,.4);box-shadow:0 0 50px rgba(255,204,0,.22);animation:popIn .45s ease}
+.helper-face{width:120px;height:120px;border-radius:50%;overflow:hidden;margin:0 auto 12px;box-shadow:0 0 25px rgba(255,204,0,.35);animation:float 1.4s infinite ease-in-out}
+.helper-name{color:#ffcc00;font-weight:900;font-size:22px}
+.feedback{position:fixed;left:50%;top:80px;transform:translateX(-50%);background:rgba(0,0,0,.85);border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:12px 18px;font-weight:900;display:none;z-index:60}
+.feedback.show{display:block;animation:slideDown .35s ease}
+.leader-row{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid rgba(255,255,255,.15);padding:8px 0}
+input{padding:14px;border-radius:12px;border:none;margin:10px;width:80%;max-width:360px;text-align:center;font-weight:bold}
+@keyframes popIn{from{opacity:0;transform:scale(.8) translateY(25px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes slideDown{from{opacity:0;top:40px}to{opacity:1;top:80px}}
+@media(max-width:430px){.grid{grid-template-columns:1fr}h1{font-size:28px}}
+</style>
+</head>
+
+<body>
+
+<div id="feedback" class="feedback"></div>
+
+<div id="helperOverlay" class="helper-overlay">
+  <div class="helper-box">
+    <div id="helperFace" class="helper-face"></div>
+    <div id="helperName" class="helper-name"></div>
+    <p id="helperMessage"></p>
+    <button onclick="closeHelper()">TAMAM</button>
+  </div>
+</div>
+
+<div id="landing" class="screen active">
+  <div class="cinematic">
+    <p class="warning">OPERASYON BAŞLIYOR</p>
+    <h1>EFSANELER TAKIMI</h1>
+    <p>İstanbul’da tarihi eserler tehlikede.<br>Terlik görünmezlik gücünü kullandı.<br>Takıma katıl, karakterini seç, görevi tamamla.</p>
+    <div class="stats">
+      <div>🎮 Bu cihazda oynama: <span id="playCountLanding">0</span></div>
+      <div>🏆 En yüksek skor: <span id="bestScoreLanding">0</span></div>
+    </div>
+    <button onclick="go('intro')">GÖREVE BAŞLA</button>
+    <button class="dark-btn" onclick="showLeaderboard()">ÖDÜL VE SIRALAMA</button>
+  </div>
+</div>
+
+<div id="intro" class="screen">
+  <div class="cinematic">
+    <p class="warning">TERLİK’İN PLANI</p>
+    <h2>Görünmez düşman harekete geçti.</h2>
+    <p>Her karakterin kendi görevi var.<br>Bu oyunda 15 soruluk havuzdan rastgele 5 görev gelecek.<br>Sorular ve cevaplar her oyunda karışacak.</p>
+    <button onclick="go('character')">TAKIMA KATIL</button>
+  </div>
+</div>
+
+<div id="character" class="screen">
+  <h2>Karakterini Seç</h2>
+  <p>Her karakterin özel gücü ve özel soru havuzu var.</p>
+  <div id="characterGrid" class="grid"></div>
+</div>
+
+<div id="game" class="screen">
+  <div class="topbar">
+    <div>⏱ <span id="time">20</span></div>
+    <div>⭐ <span id="score">0</span></div>
+  </div>
+  <div class="mission">
+    <p class="power" id="powerText"></p>
+    <h2 id="taskTitle"></h2>
+    <p id="taskDesc"></p>
+    <div id="helpArea"></div>
+    <div class="options" id="options"></div>
+  </div>
+</div>
+
+<div id="result" class="screen">
+  <div class="result-card">
+    <div class="badge" id="badge">🏆</div>
+    <h2 id="resultText"></h2>
+    <div id="charText"></div>
+    <p id="levelText"></p>
+    <p id="powerResult"></p>
+    <p id="finalScore"></p>
+
+    <input id="playerName" placeholder="Adını yaz, sıralamaya gir">
+    <button onclick="savePlayerScore()">SKORU KAYDET</button>
+
+    <div class="gift-panel">
+      <b>🎁 Ödül Paneli</b><br>
+      1. sıra: Sinema bileti<br>
+      2. sıra: İmzalı afiş<br>
+      3. sıra: Karakter kartı seti
+    </div>
+
+    <div class="stats">
+      <div>🎮 Toplam oynama: <span id="playCountResult">0</span></div>
+      <div>🏆 En yüksek skor: <span id="bestScoreResult">0</span></div>
+      <div>🐾 Son karakter: <span id="lastCharacterResult">-</span></div>
+    </div>
+
+    <div id="leaderboard"></div>
+
+    <button onclick="share()">PAYLAŞ</button>
+    <button onclick="restart()">TEKRAR OYNA</button>
+  </div>
+</div>
+
+<script>
+const characters=[
+{key:"kangal",name:"Kangal",img:"kangal",power:"Her görevde +5 saniye"},
+{key:"pisi",name:"Pişi",img:"pisi",power:"1 yanlış cevabı affeder"},
+{key:"firfir",name:"Fırfır",img:"firfir",power:"+5 başlangıç puanı"},
+{key:"simit",name:"Simit",img:"simit",power:"Yanlışta puan kaybını azaltır"},
+{key:"kasirga",name:"Kasırga",img:"kasirga",power:"Doğru cevapta ekstra skor"},
+{key:"ustat",name:"Üstat",img:"ustat",power:"Bilgelik sorularında bonus"},
+{key:"sutlac",name:"Sütlaç",img:"sutlac",power:"Şifre görevinde bonus"},
+{key:"cankus",name:"Cankuş",img:"cankus",power:"İz ve gözlem görevinde bonus"}
+];
+
+let characterKey="", characterName="", imageName="", time=20, score=0, timer, taskIndex=0, currentTask=null, currentTasks=[], answered=false, mistakeShield=false, finalLevel="";
+
+function imgTag(name,cls=""){return `<img class="${cls}" src="images/${name}.png" onerror="this.style.display='none'">`}
+
+function renderCharacters(){
+const box=document.getElementById("characterGrid");
+box.innerHTML="";
+characters.forEach(c=>{
+box.innerHTML+=`
+<div class="card">
+ <div class="face">${imgTag(c.img)}</div>
+ <b>${c.name}</b>
+ <small>Güç: ${c.power}</small><br>
+ <button onclick="selectChar('${c.key}')">Seç</button>
+</div>`;
+});
+}
+
+function q(title,desc,correct,wrong,helper=null,msg=""){
+let opts=[{text:correct,correct:true},...wrong.map(x=>({text:x,correct:false}))];
+return {title,desc,options:opts,helper,msg};
+}
+
+const banks={
+kangal:[
+q("Sivas Görevi","Sivas Kangalı hangi özelliğiyle bilinir?","Sürü koruma ve sadakat",["Suda yüzme","Ağaçlara tırmanma","Gece ötme"],"tuana","Tuana: Kangal’ın gücü sadakati ve koruyuculuğudur."),
+q("Sınır Koruma","Şüpheli hareket var. Lider ne yapmalı?","Ekibi uyarıp pozisyon almalı",["Tek başına saldırmalı","Pişi’yi öne göndermeli","Beklemeli"]),
+q("Tehdit Analizi","Terlik görünmez. En mantıklı hamle?","İz ve ses takibi yapmak",["Gözle aramak","Kaçmak","Tahmin yürütmek"],"akincan","Akıncan: Görünmez olan iz bırakır. Ses ve iz takibi yap."),
+q("Liderlik","Ekip panikledi. Kangal ne yapar?","Herkesi göreve göre ayırır",["Bağırır","Görevi bırakır","Tek başına gider"]),
+q("Pişi Tehlikede","Pişi yakalandı. Öncelik?","Ekibi dağıtmadan kurtarma planı",["Ani saldırı","Pazarlık","Geri çekilme"],"tuana","Tuana: Planlı kurtarma, acele saldırıdan daha güvenlidir."),
+q("Koku Takibi","Kangal hangi izi daha iyi takip eder?","Koku izi",["Renk izi","Yıldız izi","Harita izi"]),
+q("Görev Emri","Kangal liderken ilk söz ne olmalı?","Herkes sakin, görev yerlerine",["Kaçın","Kimse konuşmasın","Ben hallederim"]),
+q("Sivas Coğrafyası","Sivas’ın sert iklimi Kangal’a ne kazandırır?","Dayanıklılık",["Uçma yeteneği","Görünmezlik","Suda yaşama"]),
+q("Koruma Refleksi","Tehlike kapıdaysa en doğru hareket?","Tehdidi uzakta durdurmak",["İçeri almak","Görmezden gelmek","Pişi’ye sormak"]),
+q("Takım Ruhu","Liderin en büyük gücü nedir?","Takımı birlikte tutmak",["Sadece güçlü olmak","Hızlı koşmak","Saklanmak"]),
+q("Terlik Tuzağı","Terlik sahte iz bıraktı. Ne yapılır?","Cankuş ve Akıncan’dan teyit alınır",["Hemen inanılır","İz silinir","Eve dönülür"],"akincan","Akıncan: Sahte iz olabilir. Kamera ve rota eşleşmeli."),
+q("Kangal Kararı","Kangal’ın zaafı nedir?","Pişi’ye olan sevgisi",["Yükseklik","Su","Karanlık"]),
+q("Operasyon","Kamyonlar kaçıyor. Lider ne yapar?","Yolları bölerek ekip kurar",["Tek yolu kapatır","Hiçbir şey yapmaz","Kamyonlara biner"]),
+q("Cesaret","Gerçek cesaret nedir?","Korkarken doğruyu yapmak",["Hiç korkmamak","Bağırmak","Tek başına kalmak"]),
+q("Final Hamlesi","Terlik yakalandı. Ne yapılmalı?","Polise teslim edilmeli",["Bırakılmalı","Saklanmalı","Ödül istenmeli"])
+],
+pisi:[
+q("Karaman Görevi","Pişi hangi yöreyle ilişkilidir?","Karaman",["Van","Sivas","Denizli"]),
+q("Saflık Testi","Biri sana şekerle görev teklif ediyor. Ne yaparsın?","Kangal’a haber veririm",["Hemen giderim","Saklanırım","Terlik’e inanırım"]),
+q("Sezgi","İçine sinmeyen kapı var. Doğru karar?","Ekipten yardım istemek",["Tek başına girmek","Kapıyı kırmak","Beklemek"],"tuana","Tuana: Pişi’nin sezgisi güçlü ama yalnız karar risklidir."),
+q("Tehlike","Terlik seni çağırıyor. Ne yapmalısın?","Uzak durup haber vermelisin",["Yanına gitmelisin","Ona yardım etmelisin","Şifreyi vermelisin"]),
+q("Kuzunun Gücü","Pişi’nin ekipteki etkisi nedir?","Masumiyetiyle ekibi birleştirir",["Her şeyi kırar","Düşmanı yönetir","Uçar"]),
+q("Karaman Coğrafyası","Karaman koyunu hangi yaşamla ilişkilidir?","Bozkır ve sürü yaşamı",["Deniz kıyısı","Buzul","Yağmur ormanı"]),
+q("Yanlış Yol","Pişi kayboldu. En güvenli hareket?","Olduğu yerde kalıp seslenmek",["Koşmak","Saklanmak","Terlik’i aramak"]),
+q("Dostluk","Pişi kime en çok güvenir?","Kangal’a",["Terlik’e","Turşu’ya","Hüsran’a"]),
+q("Kandırılma","Tatlı sözlü biri yardım istiyor. Ne yapılır?","Önce kim olduğu sorulur",["Hemen inanılır","Eser verilir","Kapı açılır"]),
+q("Görev Cesareti","Korkunca ne yapılır?","Takımdan destek alınır",["Kaçılır","Ağlanır ve bırakılır","Düşmana gidilir"]),
+q("Pişi’nin Zaafı","Pişi neden risk altına girer?","Çabuk inanır",["Çok hızlıdır","Çok yaşlıdır","Uçabilir"]),
+q("Takım Oyunu","Pişi’nin doğru katkısı nedir?","Tehlikeyi fark ettirmek",["Plan bozmak","Tek başına savaşmak","Uyumak"]),
+q("Sahte Arkadaş","Terlik dost gibi davranırsa?","Tuana’ya danışılır",["Sır verilir","Yanına gidilir","Kilit açılır"],"tuana","Tuana: İyi görünen herkes iyi değildir."),
+q("Kayıp Eser","Pişi parlak esere kanar mı?","Kanabilir, bu yüzden ekip kontrol etmeli",["Asla hata yapmaz","Eseri yer","Uçarak kaçar"]),
+q("Final","Pişi’nin en büyük başarısı nedir?","Takımın kalbini korumak",["Terlik olmak","Eseri saklamak","Şifre kırmak"])
+],
+firfir:[
+q("Denizli Görevi","Denizli Horozu en çok neyle bilinir?","Uzun ve güçlü ötüşü",["Sessizliği","Yüzmesi","Tırmanması"]),
+q("Disiplin","Fırfır göreve nasıl başlar?","Düzen kurarak",["Dağıtarak","Uyuyarak","Şaka yaparak"]),
+q("Alarm","Sabah alarmı kim verir?","Fırfır",["Sütlaç","Terlik","Turşu"]),
+q("Çiftlik Düzeni","Tavuklar karıştı. Ne yapılır?","Sıraya dizilir",["Kaçırılır","Saklanır","Dağıtılır"]),
+q("Denizli Coğrafyası","Denizli hangi doğal güzelliğiyle ünlüdür?","Pamukkale",["Nemrut","Uludağ","Erciyes"],"tuana","Tuana: Denizli deyince Pamukkale akla gelir."),
+q("Komutan Kararı","Görevde panik varsa?","Komut net verilir",["Herkes bağırır","Beklenir","Kaçılır"]),
+q("Zamanlama","Kamyonlar geliyor. Fırfır ne yapar?","Zamanı hesaplar",["Horoz gibi uyur","Kilit kırar","Uçar"]),
+q("Hata","Fırfır’ın riski nedir?","Fazla kuralcı olması",["Çok sessiz olması","Korkak olması","Görünmez olması"]),
+q("Tavuk Ekibi","Fırfır’ın destek gücü kimdir?","Çiftlik ekibi",["Fareler","Balıklar","Robotlar"]),
+q("Nöbet","Nöbetçi uyursa ne olur?","Plan tehlikeye girer",["Skor artar","Terlik yardım eder","Eser çoğalır"]),
+q("Komedi","Fırfır neden komiktir?","Her şeyi askerlik gibi ciddiye alır",["Hiç konuşmaz","Görünmezdir","Kedidir"]),
+q("Sahte Emir","Terlik emir verirse?","Kaynak doğrulanır",["Uyulur","Alkışlanır","Gizlenir"],"akincan","Akıncan: Emir kaynağını kontrol et. Terlik sesi taklit edebilir."),
+q("Cesaret","Fırfır’ın cesareti nereden gelir?","Düzen duygusundan",["Kargaşadan","Korkudan","Yalnızlıktan"]),
+q("Final Sinyali","Operasyon başlarken ne verir?","Alarm ötüşü",["Sessizlik","Şifre","Harita"]),
+q("Zafer","Fırfır için zafer nedir?","Görevin tertemiz tamamlanması",["Dağınıklık","Kaçış","Tesadüf"])
+],
+simit:[
+q("Ankara Görevi","Ankara keçisi hangi ürünüyle bilinir?","Tiftik",["Bal","İpek","Mercan"]),
+q("İnat","Simit’in en belirgin özelliği?","İnatçılık",["Sessizlik","Korkaklık","Uçmak"]),
+q("Traktör","Simit’in görevdeki aracı nedir?","Traktör",["Uçak","Gemi","Balon"]),
+q("Zevzeklik","Simit çok konuşursa ne olur?","Ekip zaman kaybedebilir",["Kapı açılır","Terlik uyur","Şifre çözülür"]),
+q("Ankara Coğrafyası","Ankara keçisi hangi bölgeyle ilişkilidir?","İç Anadolu",["Karadeniz","Akdeniz","Ege"],"tuana","Tuana: Ankara, İç Anadolu’nun merkezindedir."),
+q("Acele Karar","Simit her şeyi biliyorum derse?","Kontrol etmek gerekir",["Hemen inanılır","Görev biter","Pişi kaçar"]),
+q("Yol Kapama","Kamyonu durdurmak için?","Traktörü doğru yere çekmek",["Rastgele park etmek","Kaçmak","Uyumak"]),
+q("Kibir","Simit’in riski nedir?","Kendini fazla önemli sanması",["Çok az konuşması","Görünmez olması","Uçamaması"]),
+q("Komedi Gücü","Simit ekibe ne katar?","Morali yükseltir",["Korku yayar","Eser çalar","Terlik olur"]),
+q("Yanlış Rota","Simit rotayı şaşırırsa?","Akıncan’dan konum istenir",["Devam edilir","Geri dönülmez","Kilit kırılır"],"akincan","Akıncan: Haritada doğru rota kuzey çıkışı değil, orta geçit."),
+q("Tiftik Sorusu","Ankara keçisinin değerli kılına ne denir?","Tiftik",["Yünçelik","Kürk taş","Pamuk tel"]),
+q("Dayanıklılık","Keçi zorlu arazide neden iyidir?","Dengeli ve inatçı olduğu için",["Görünmez olduğu için","Uçtuğu için","Suda yaşadığı için"]),
+q("Plan","Simit için doğru plan nedir?","Az konuş, doğru hareket et",["Çok konuş","Herkese bağır","Görevi unut"]),
+q("Terlik’le Dalga","Düşmanı küçümsemek ne doğurur?","Hata",["Zafer","Şifre","Bonus"]),
+q("Final","Simit’in en iyi anı?","Traktörle yolu kapatması",["Eseri yemesi","Uyuması","Kaçması"])
+],
+kasirga:[
+q("Erzurum Görevi","Kasırga hangi coğrafyayla ilişkilidir?","Erzurum’un dağları",["Van Gölü","Denizli Ovası","Ankara merkezi"]),
+q("Pars Gücü","Anadolu parsı neyle öne çıkar?","Gizlilik ve çeviklik",["Ötüş","Tiftik","Yüzme"]),
+q("Yalnızlık","Kasırga’nın riski nedir?","Yalnız hareket etmek",["Çok konuşmak","Kuralcılık","Saflık"]),
+q("Dağ İzleri","Karlı zeminde ne takip edilir?","Pençe izi",["Boya izi","Ses kaydı","Tabela"]),
+q("Erzurum İklimi","Erzurum’un sert kışı Kasırga’ya ne kazandırır?","Dayanıklılık",["Görünmezlik","Şifre gücü","Tiftik"]),
+q("Hedef","Kasırga hedefi nasıl yakalar?","Sessiz yaklaşarak",["Bağırarak","Dans ederek","Uyuyarak"]),
+q("Kangal’a His","Kasırga’nın iç çatışması nedir?","Kangal’a duyduğu gizli his",["Terlik’e bağlılık","Sütlaç korkusu","Fırfır kıskançlığı"]),
+q("Savaşçı Yan","Kavga çıkarsa Kasırga ne yapar?","Ekibi korur",["Kaçar","Eseri çalar","Kapı açar"]),
+q("Pusu","Pusu fark edilirse?","Takıma işaret verilir",["Tek başına saldırılır","Beklenir","Uyulur"]),
+q("Hız","Hız ne zaman işe yarar?","Doğru anda kullanılırsa",["Her zaman koşarsa","Rastgele kaçarsa","Konuşursa"]),
+q("Dağ Coğrafyası","Dağda yön bulmak için ne önemlidir?","İz ve rüzgar",["Neon tabela","Asansör","Sahil çizgisi"],"ustat","Üstat: Dağda yol, iz ve rüzgarın dilini okuyana görünür."),
+q("Terlik Takibi","Görünmez düşman dağda nasıl bulunur?","Bozulan kar izinden",["Renginden","Şapkasından","Sesinden hiç"]),
+q("Güç Kontrolü","Kasırga’nın gücü nasıl değerli olur?","Takımla birleşince",["Yalnız kalınca","Öfkeyle saldırınca","Planı bırakınca"]),
+q("Final Pusu","Terlik kaçarken en doğru hamle?","Çıkış yolunu kesmek",["Arkadan bağırmak","Geri dönmek","Saklanmak"]),
+q("Zafer","Kasırga için zafer nedir?","Gücünü doğru amaçla kullanmak",["Yalnız kazanmak","Herkesi yenmek","Susmak"])
+],
+ustat:[
+q("İztuzu Görevi","Üstat hangi canlıdır?","Caretta caretta",["Kangal","Keçi","Horoz"]),
+q("İztuzu Nerede?","İztuzu Plajı hangi ilimizdedir?","Muğla",["Sivas","Van","Denizli"],"tuana","Tuana: İztuzu, Muğla Dalyan bölgesiyle bilinir."),
+q("Bilgelik","Üstat’ın gücü nedir?","Sabır ve analiz",["Hız","Ötüş","Tiftik"]),
+q("Şifre","Kapıdaki eski yazı ne ister?","Dikkatli okuma",["Rastgele tahmin","Kırma","Koşma"],"ustat","Üstat: Şifreler bağırana değil, sabredene açılır."),
+q("Sarnıç","Üstat İstanbul’da nerede çalışır?","Yerebatan Sarnıcı",["Stadyum","Çiftlik","Dağ"]),
+q("Mentor","Mentor ne yapar?","Yol gösterir",["Emirle korkutur","Kaçar","Kandırır"]),
+q("Zihin","Üstat konuyu nasıl önceden bilir?","Güçlü sezgi ve zihinle",["Tesadüfen","Uyuyarak","Terlik söylediği için"]),
+q("Sabır","Acele karar ne doğurur?","Hata",["Bilgelik","Bonus","Zafer"]),
+q("Felsefe","Üstat’ın dili nasıldır?","Özlü ve sakin",["Bağırgan","Kibirli","Sessiz"]),
+q("Doğru Soru","Çözüm için önce ne gerekir?","Doğru soruyu sormak",["Kaçmak","Saklamak","Kırmak"]),
+q("Kaplumbağa","Caretta caretta neyle ilişkilidir?","Deniz kaplumbağası",["Dağ kedisi","Bozkır koyunu","Horoz"]),
+q("Tehlike","Asa gücü nasıl durdurulur?","Kaynağı anlaşılırsa",["Görmezden gelinirse","Saklanırsa","Alkışlanırsa"]),
+q("Gençlere Yardım","Üstat neden yardım eder?","Geleceğe inandığı için",["Ödül için","Korktuğu için","Terlik istediği için"]),
+q("Bilgelik Bonus","En bilge karar hangisi?","Önce dinle, sonra hareket et",["Hemen saldır","Şifreyi atla","Rastgele seç"]),
+q("Final Öğüdü","Üstat ne der?","Takım akılla kazanır",["Güç tek başına yeter","Herkes ayrı gitsin","Terlik haklı"])
+],
+sutlac:[
+q("Van Görevi","Van Kedisi hangi özelliğiyle bilinir?","Farklı renk gözleri ve suya ilgisi",["Uzun ötüş","Tiftik","Sürü koruma"]),
+q("Kilit","Sütlaç’ın görevdeki uzmanlığı?","Kapı açma ve çözüm üretme",["Ötme","Traktör sürme","Dağ pusu"]),
+q("Şifre","Gizli kapı şifresi için kimden yardım alınır?","Üstat",["Terlik","Turşu","Pişi"],"ustat","Üstat: Şifre 8271. Ama bunu rastgele değil, izlerden okuyarak bulduk."),
+q("Van Coğrafyası","Van denince akla gelen büyük doğal unsur?","Van Gölü",["Pamukkale","Sakarya Nehri","Erciyes"]),
+q("Risk","Sütlaç’ın riski nedir?","Fazla risk almak",["Çok kuralcı olmak","Çok saf olmak","Uçamamak"]),
+q("İş Kadını Tavrı","Sütlaç görevde nasıldır?","Odaklı ve profesyonel",["Dağınık","Korkak","Uykucu"]),
+q("Kapı","Kapı kilitliyse ilk hamle?","Mekanizmayı incelemek",["Kırmak","Kaçmak","Bağırmak"]),
+q("İstanbul","Terlik’in mekanına nasıl girilir?","Kapı sistemi çözülerek",["Duvar boyayarak","Şarkı söyleyerek","Uyuyarak"]),
+q("Gözlem","Kilit üstünde çizik var. Ne anlama gelir?","Daha önce açılmış olabilir",["Yeni yapılmış","Önemsiz","Yenmiş"]),
+q("Su","Van kedisi hangi davranışla bilinir?","Suya ilgi duyması",["Dağda avlanma","Uzun ötme","Tiftik üretme"]),
+q("Kod","Şifre ekranında 8271 ipucu geldi. Ne yapılır?","8271 seçilir",["1234","0000","1453"],"ustat","Üstat: Doğru şifre 8271."),
+q("Sahte Kapı","İki kapı var. Hangisi gerçek?","Üzerinde eski iz olan",["Yeni boyalı olan","Parlak olan","Işık saçan"]),
+q("Dikkat","Sütlaç neden başarılı olur?","Detay gördüğü için",["Kaba güçle","Tesadüfle","Bağırarak"]),
+q("Final Kilidi","Finalde en kritik iş?","Kilidi açmak",["Saklanmak","Kamyon sürmek","Ötmek"]),
+q("Zafer","Sütlaç için zafer nedir?","Zekayla kapıyı açmak",["Sadece hızlı koşmak","Geri dönmek","Uyumak"])
+],
+cankus:[
+q("Anadolu Kartalı","Cankuş’un görevi nedir?","Havadan istihbarat",["Kilit açmak","Traktör sürmek","Şifre yazmak"]),
+q("Görüş","Kartalın avantajı nedir?","Keskin görüş",["Tiftik","Uzun ötüş","Suda yüzme"]),
+q("Coğrafya","Anadolu kartalı hangi geniş coğrafyayla ilişkilidir?","Anadolu’nun dağları ve bozkırları",["Sadece deniz altı","Sadece şehir merkezi","Sadece mağara"]),
+q("İz Sür","Terlik görünmez ama iz var. Kim yardım eder?","Akıncan",["Turşu","Terlik","Hüsran"],"akincan","Akıncan: Kamera kayıtlarında doğru yol Orta yol."),
+q("Yüksekten Bakış","Yerden görünmeyen şey nasıl bulunur?","Yukarıdan bakarak",["Göz kapatarak","Tahminle","Kaçarak"]),
+q("Gizli Kahraman","Cankuş neden gizli kahramandır?","Öne çıkmadan bilgi taşır",["Hiç yardım etmez","Terlik’e çalışır","Uyur"]),
+q("Koordinat","Kamyon konumu nereden anlaşılır?","Havadan rota takibiyle",["Şarkıdan","Kokudan","Tiftikten"]),
+q("Hız","Cankuş’un hızlı olması ne sağlar?","Haberi çabuk ulaştırır",["Kapı açar","Şifre kırar","Tavuk toplar"]),
+q("Akıncan Bağı","Cankuş kime haber taşır?","Kangal’a",["Terlik’e","Turşu’ya","Kimseye"]),
+q("Gökyüzü","Gökyüzünden hangi bilgi alınır?","Rota ve kalabalık",["Şifre sesi","Kapı tadı","Tiftik kalitesi"]),
+q("Yanlış İz","Sahte iz nasıl anlaşılır?","Havadan rota tutarsız görünür",["Rengi parlak olur","Ses çıkarır","Yenir"],"akincan","Akıncan: Harita ile iz uyuşmuyorsa sahte izdir."),
+q("Takım","Cankuş’un bilgisi olmazsa?","Ekip kör kalır",["Her şey kolaylaşır","Terlik teslim olur","Görev biter"]),
+q("Yön","Doğru yön hangisi?","Orta yol",["Sol yol","Sağ yol","Tünel"],"akincan","Akıncan: Kamera orta yolu gösteriyor."),
+q("Sabır","Yukarıdan izlerken acele edilirse?","Detay kaçabilir",["Skor artar","Kapı açılır","Pişi uçar"]),
+q("Final","Cankuş’un final katkısı?","Kaçış rotasını bildirmek",["Kapı kırmak","Şifre yemek","Traktör saklamak"])
+]
+};
+
+function shuffle(arr){return [...arr].sort(()=>Math.random()-0.5)}
+function pickFive(arr){return shuffle(arr).slice(0,5).map(q=>({...q,options:shuffle(q.options)}))}
+
+function go(s){
+document.querySelectorAll(".screen").forEach(x=>x.classList.remove("active"));
+document.getElementById(s).classList.add("active");
+updateStatsUI();
+}
+
+function selectChar(key){
+let c=characters.find(x=>x.key===key);
+characterKey=c.key; characterName=c.name; imageName=c.img;
+localStorage.setItem("lastCharacter",characterName);
+startGame();
+}
+
+function startGame(){
+score=0;taskIndex=0;answered=false;
+mistakeShield=characterKey==="pisi";
+if(characterKey==="firfir") score+=5;
+currentTasks=pickFive(banks[characterKey]);
+loadTask();
+go("game");
+}
+
+function powerText(){
+const c=characters.find(x=>x.key===characterKey);
+return "Özel güç aktif: "+c.power;
+}
+
+function loadTask(){
+clearInterval(timer);answered=false;
+time=characterKey==="kangal"?20:15;
+currentTask=currentTasks[taskIndex];
+document.getElementById("powerText").innerText=powerText();
+document.getElementById("taskTitle").innerText=(taskIndex+1)+". Görev: "+currentTask.title;
+document.getElementById("taskDesc").innerText=currentTask.desc;
+renderHelp(); renderOptions(); updateUI();
+timer=setInterval(()=>{time--;updateUI();if(time<=0&&!answered){showFeedback("Süre doldu!");flash("wrong");nextTask()}},1000);
+}
+
+function renderHelp(){
+const h=document.getElementById("helpArea");h.innerHTML="";
+if(currentTask.helper){
+let names={ustat:"Üstat’tan yardım iste",akincan:"Akıncan’dan yardım iste",tuana:"Tuana’dan yardım iste"};
+let b=document.createElement("button");b.className="help-btn";b.innerText=names[currentTask.helper];b.onclick=()=>showHelper(currentTask.helper,currentTask.msg);h.appendChild(b);
+}
+}
+
+function renderOptions(){
+const box=document.getElementById("options");box.innerHTML="";
+currentTask.options.forEach(o=>{let b=document.createElement("button");b.innerText=o.text;b.dataset.correct=o.correct;b.onclick=()=>answer(o.correct,b);box.appendChild(b)});
+}
+
+function showHelper(type,msg){
+let img={ustat:"ustat",akincan:"akincan",tuana:"tuana"}[type];
+let name={ustat:"Üstat",akincan:"Akıncan",tuana:"Tuana"}[type];
+document.getElementById("helperFace").innerHTML=imgTag(img);
+document.getElementById("helperName").innerText=name;
+document.getElementById("helperMessage").innerText=msg || "Dikkatli bak. Doğru cevap ipucunun içinde.";
+document.getElementById("helperOverlay").style.display="flex";
+}
+function closeHelper(){document.getElementById("helperOverlay").style.display="none"}
+
+function answer(correct,btn){
+if(answered)return; answered=true; clearInterval(timer);
+document.querySelectorAll("#options button").forEach(b=>{b.disabled=true;if(b.dataset.correct==="true")b.classList.add("correct-btn")});
+if(correct){
+let point=10;
+if(characterKey==="kasirga")point=15;
+if(characterKey==="sutlac"&&currentTask.title.includes("Şifre"))point=20;
+if(characterKey==="ustat"&&currentTask.helper==="ustat")point+=5;
+if(characterKey==="cankus"&&currentTask.helper==="akincan")point+=5;
+score+=point;flash("correct");showFeedback("Doğru seçim!");
+}else{
+btn.classList.add("wrong-btn");
+if(characterKey==="pisi"&&mistakeShield){mistakeShield=false;score+=5;flash("correct");showFeedback("Pişi gücü: yanlış affedildi!")}
+else{if(characterKey==="simit")score=Math.max(0,score-2);flash("wrong");showFeedback("Yanlış seçim!")}
+}
+updateUI();setTimeout(nextTask,1100);
+}
+
+function nextTask(){taskIndex++; if(taskIndex>=currentTasks.length)finish(); else loadTask()}
+function updateUI(){document.getElementById("time").innerText=time;document.getElementById("score").innerText=score}
+function flash(t){document.body.style.background=t==="correct"?"#073d12":"#3d0707";setTimeout(()=>document.body.style.background="",220)}
+function showFeedback(t){let f=document.getElementById("feedback");f.innerText=t;f.classList.add("show");setTimeout(()=>f.classList.remove("show"),900)}
+
+function finish(){
+saveStats();
+let badge="⚠️",title="Daha yolun var!",level="ÇAYLAK SEVİYE";finalLevel="Çaylak";
+if(score>=65){badge="👑";title="Gerçek bir Efsanesin!";level="EFSANE SEVİYE";finalLevel="Efsane"}
+else if(score>=40){badge="🔥";title="Takımın liderisin!";level="LİDER SEVİYE";finalLevel="Lider"}
+document.getElementById("badge").innerText=badge;
+document.getElementById("resultText").innerText=title;
+document.getElementById("charText").innerHTML=`${imgTag(imageName,"result-img")}<br><b>${characterName}</b>`;
+document.getElementById("levelText").innerText=level;
+document.getElementById("powerResult").innerText="Özel güç: "+characters.find(x=>x.key===characterKey).power;
+document.getElementById("finalScore").innerText="Skor: "+score;
+renderLeaderboard();
+go("result");
+}
+
+function saveStats(){
+let playCount=parseInt(localStorage.getItem("playCount")||"0")+1;
+let bestScore=parseInt(localStorage.getItem("bestScore")||"0");
+if(score>bestScore)bestScore=score;
+localStorage.setItem("playCount",playCount);localStorage.setItem("bestScore",bestScore);localStorage.setItem("lastCharacter",characterName);
+}
+
+function savePlayerScore(){
+let name=document.getElementById("playerName").value.trim()||"İsimsiz Kahraman";
+let board=JSON.parse(localStorage.getItem("leaderboard")||"[]");
+board.push({name,score,character:characterName});
+board.sort((a,b)=>b.score-a.score);
+board=board.slice(0,10);
+localStorage.setItem("leaderboard",JSON.stringify(board));
+renderLeaderboard();showFeedback("Skor kaydedildi!");
+}
+
+function renderLeaderboard(){
+let board=JSON.parse(localStorage.getItem("leaderboard")||"[]");
+let html="<h3>🏆 Sıralama</h3>";
+if(!board.length)html+="<p>Henüz skor kaydı yok.</p>";
+board.forEach((x,i)=>html+=`<div class="leader-row"><span>${i+1}. ${x.name} (${x.character})</span><b>${x.score}</b></div>`);
+document.getElementById("leaderboard").innerHTML=html;
+}
+
+function showLeaderboard(){go("result");document.getElementById("resultText").innerText="Ödül ve Sıralama";document.getElementById("charText").innerHTML="";document.getElementById("levelText").innerText="En yüksek puanı yapanlar ödül kazanır.";document.getElementById("finalScore").innerText="";renderLeaderboard()}
+function updateStatsUI(){
+let pc=localStorage.getItem("playCount")||"0",bs=localStorage.getItem("bestScore")||"0",lc=localStorage.getItem("lastCharacter")||"-";
+document.getElementById("playCountLanding").innerText=pc;document.getElementById("bestScoreLanding").innerText=bs;
+if(document.getElementById("playCountResult")){document.getElementById("playCountResult").innerText=pc;document.getElementById("bestScoreResult").innerText=bs;document.getElementById("lastCharacterResult").innerText=lc}
+}
+function restart(){clearInterval(timer);go("landing")}
+function share(){
+const text="Ben Efsaneler Takımı’nda "+characterName+" oldum 🔥 Seviyem: "+finalLevel+" | Skorum: "+score+". Sen hangisisin?";
+if(navigator.share)navigator.share({title:"Efsaneler Takımı",text,url:window.location.href});
+else window.open("https://wa.me/?text="+encodeURIComponent(text+" "+window.location.href),"_blank");
+}
+
+renderCharacters();
+updateStatsUI();
+</script>
+
+</body>
+</html>
